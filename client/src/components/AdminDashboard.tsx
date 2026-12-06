@@ -61,8 +61,8 @@ export const AdminDashboard: React.FC = () => {
                 avgLatency: null,
                 activeConnections: weekCount,
                 topEndpoints: (analytics?.days7 || []).slice(0, 5).map(e => ({ path: e.name, count: e.count })),
-                memoryUsage: typeof window !== 'undefined' && (window.performance as any)?.memory
-                    ? Math.round((window.performance as any).memory.usedJSHeapSize / 1048576) : null,
+                memoryUsage: typeof window !== 'undefined' && (window.performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+                    ? Math.round((window.performance as Performance & { memory?: { usedJSHeapSize: number } }).memory!.usedJSHeapSize / 1048576) : null,
                 cacheHitRate: null,
             });
         } catch { /* ignore */ }

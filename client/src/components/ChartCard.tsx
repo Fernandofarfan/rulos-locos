@@ -14,7 +14,11 @@ interface ChartCardProps {
 }
 
 export const ChartCard: React.FC<ChartCardProps> = ({ title, indicator, color = '#3b82f6' }) => {
-    const [data, setData] = useState<any>(null);
+    const [data, setData] = useState<{
+        labels: string[]; values: number[];
+        source?: string; timestamp?: string;
+        isEstimated?: boolean; estimated?: boolean;
+    } | null>(null);
     const [range, setRange] = useState('1Y');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -38,9 +42,9 @@ export const ChartCard: React.FC<ChartCardProps> = ({ title, indicator, color = 
             const actualIndicator = indicator === 'blue' ? dolarType : indicator;
             const historical = await apiService.getHistorical(actualIndicator, range);
             setData(historical);
-        } catch (err: any) {
+        } catch (err) {
             console.error('Error fetching chart:', err);
-            setError(err.message || 'Error');
+            setError(err instanceof Error ? err.message : 'Error');
         } finally {
             setLoading(false);
         }
@@ -93,7 +97,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({ title, indicator, color = 
                 values: values,
                 assetName: indicator === 'blue' ? dolarType : title
             });
-            setChartInsight((res as any).insight);
+            setChartInsight((res as { insight?: string } | null)?.insight ?? '');
         } catch (error) {
             setChartInsight('No se pudo analizar el gráfico en este momento. Verifique su conexión y la API key configurada.');
         } finally {

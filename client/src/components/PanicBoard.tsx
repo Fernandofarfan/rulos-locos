@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { AlertTriangle, TrendingDown, Shield, X } from 'lucide-react';
 
 interface PanicBoardProps {
@@ -21,7 +22,7 @@ export const PanicBoard: React.FC<PanicBoardProps> = ({
     onDismiss,
 }) => {
     const alerts = useMemo(() => {
-        const a: { type: 'critical' | 'warning'; title: string; detail: string; icon: React.FC<any> }[] = [];
+        const a: { type: 'critical' | 'warning'; title: string; detail: string; icon: LucideIcon }[] = [];
 
         if (riskCountry > 2500) {
             a.push({

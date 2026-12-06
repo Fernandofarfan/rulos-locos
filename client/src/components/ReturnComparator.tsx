@@ -29,7 +29,7 @@ export const ReturnComparator: React.FC = () => {
     const [blueHist, setBlueHist] = useState<{ labels: string[]; values: number[] }>({ labels: [], values: [] });
     const [mepHist, setMepHist] = useState<{ labels: string[]; values: number[] }>({ labels: [], values: [] });
     const [inflHist, setInflHist] = useState<{ labels: string[]; values: number[] }>({ labels: [], values: [] });
-    const [rates, setRates] = useState<any>(null);
+    const [rates, setRates] = useState<{ plazoFijo?: { tna?: number }; timestamp?: string } | null>(null);
 
     useEffect(() => {
         const range = period <= 3 ? '3M' : period <= 6 ? '6M' : '1Y';

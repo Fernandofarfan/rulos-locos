@@ -19,21 +19,21 @@ const RUBROS_BASE = [
 export const InflationBreakdown: React.FC = () => {
     const { economics, loading } = useDashboardData();
 
-    const mensual: number  = (economics?.macro?.inflation as any)?.mensual ?? 0;
-    const interanual: number = (economics?.macro?.inflation as any)?.interanual ?? 0;
-    const fecha: string    = (economics?.macro?.inflation as any)?.fecha ?? '';
+    const mensual: number  = economics?.macro?.inflation?.mensual ?? 0;
+    const interanual: number = economics?.macro?.inflation?.interanual ?? 0;
+    const fecha: string    = economics?.macro?.inflation?.fecha ?? '';
 
     // Categorías reales si la API las devuelve; null → escala proporcional
-    const apiCategorias: { categoria: string; valor: number; fecha?: string }[] | null =
-        (economics?.macro?.inflation as any)?.categorias ?? null;
+    const apiCategorias: Record<string, number> | null =
+        economics?.macro?.inflation?.categorias ?? null;
 
     const rubros = RUBROS_BASE.map(r => {
         let pct = r.weight * mensual;
         if (apiCategorias) {
-            const match = apiCategorias.find(c =>
-                c.categoria?.toLowerCase().includes(r.name.split('/')[0].toLowerCase())
+            const key = Object.keys(apiCategorias).find(k =>
+                k.toLowerCase().includes(r.name.split('/')[0].toLowerCase())
             );
-            if (match) pct = match.valor;
+            if (key !== undefined) pct = apiCategorias[key];
         }
         return { ...r, pct: parseFloat(pct.toFixed(2)) };
     });
@@ -44,7 +44,7 @@ export const InflationBreakdown: React.FC = () => {
 
     return (
         <div className="glass-panel p-6">
-            <DataFreshness source={apiCategorias ? 'INDEC' : 'estimado'} updatedAt={apiCategorias?.[0]?.fecha ?? (fecha || undefined)} isEstimated={!apiCategorias} />
+            <DataFreshness source={apiCategorias ? 'INDEC' : 'estimado'} updatedAt={fecha || undefined} isEstimated={!apiCategorias} />
             <div className="flex items-center justify-between gap-3 mb-5">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-rose-500/10 rounded-xl border border-rose-500/20">

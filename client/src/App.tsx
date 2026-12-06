@@ -28,6 +28,15 @@ const AIChat = lazy(() => import('./components/AIChat').then(m => ({ default: m.
 const AdminDashboard = lazy(() => import('./components/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const FocusMode = lazy(() => import('./components/FocusMode').then(m => ({ default: m.FocusMode })));
 const LandingPage = lazy(() => import('./components/LandingPage').then(m => ({ default: m.LandingPage })));
+const ResetPassword = lazy(() => import('./components/ResetPassword').then(m => ({ default: m.ResetPassword })));
+
+// Ruta por hash para el link de reseteo de contraseña: #reset-password?token=...
+function getResetTokenFromHash(): string | null {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#reset-password')) return null;
+    const token = new URLSearchParams(hash.split('?')[1] ?? '').get('token');
+    return token || null;
+}
 
 // ── Sección 1: Dashboard (complementos lazy) ─────────────────────────────────
 const MacroDashboard = lazy(() => import('./components/MacroDashboard').then(m => ({ default: m.MacroDashboard })));
@@ -60,6 +69,7 @@ const SalaryCalculator = lazy(() => import('./components/SalaryCalculator').then
 const CanastaEnDolares = lazy(() => import('./components/CanastaEnDolares').then(m => ({ default: m.CanastaEnDolares })));
 const SavingsCalculator = lazy(() => import('./components/SavingsCalculator').then(m => ({ default: m.SavingsCalculator })));
 const GoalPlanner = lazy(() => import('./components/GoalPlanner').then(m => ({ default: m.GoalPlanner })));
+const MultiCurrencyComparator = lazy(() => import('./components/MultiCurrencyComparator').then(m => ({ default: m.MultiCurrencyComparator })));
 
 // Tab 2: Créditos & Préstamos
 const UVALoanSimulator = lazy(() => import('./components/UVALoanSimulator').then(m => ({ default: m.UVALoanSimulator })));
@@ -77,6 +87,7 @@ const SmartRecommendation = lazy(() => import('./components/SmartRecommendation'
 const ChartCard = lazy(() => import('./components/ChartCard').then(m => ({ default: m.ChartCard })));
 const YieldCurve = lazy(() => import('./components/YieldCurve').then(m => ({ default: m.YieldCurve })));
 const CorrelationHeatmap = lazy(() => import('./components/CorrelationHeatmap').then(m => ({ default: m.CorrelationHeatmap })));
+const CorrelacionDolarInflacion = lazy(() => import('./components/CorrelacionDolarInflacion').then(m => ({ default: m.CorrelacionDolarInflacion })));
 const AssetComparer = lazy(() => import('./components/AssetComparer').then(m => ({ default: m.AssetComparer })));
 const CarryTradeMonitor = lazy(() => import('./components/CarryTradeMonitor').then(m => ({ default: m.CarryTradeMonitor })));
 
@@ -109,6 +120,13 @@ function App() {
   const [toolsTab, setToolsTab] = useState<'consumo' | 'creditos' | 'inversion'>('consumo');
   const [marketTab, setMarketTab] = useState<'tasas' | 'mercados'>('tasas');
   const { isAuthenticated } = useAuth();
+  const [resetToken, setResetToken] = useState<string | null>(() => getResetTokenFromHash());
+
+  useEffect(() => {
+    const onHashChange = () => setResetToken(getResetTokenFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => { track('section.open', activeView); }, [activeView]);
   useEffect(() => {
@@ -162,6 +180,22 @@ function App() {
     { id: 'oficial', label: 'Dólar Oficial', price: arbitrage?.dolares?.oficial?.venta, change: undefined },
     { id: 'cripto', label: 'USDT', price: rate?.ask, change: undefined },
   ];
+
+  // Ruta especial: link de reseteo de contraseña (antes que landing/dashboard)
+  if (resetToken) {
+    return (
+      <Suspense fallback={null}>
+        <ResetPassword
+          token={resetToken}
+          onDone={() => {
+            window.location.hash = '';
+            setResetToken(null);
+            window.dispatchEvent(new CustomEvent('rl:open-login'));
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   if (showLanding) {
     return <Suspense fallback={null}><LandingPage onEnter={dismissLanding} /></Suspense>;
@@ -520,6 +554,7 @@ function App() {
                       mep={arbitrage?.dolares?.mep?.venta}
                       ccl={arbitrage?.dolares?.ccl?.venta}
                     />
+                    <MultiCurrencyComparator blueRate={arbitrage?.dolares?.blue?.venta} />
                   </div>
                 </RevealSuspense>
               )}
@@ -589,6 +624,7 @@ function App() {
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <AssetComparer />
+                    <CorrelacionDolarInflacion />
                     <CarryTradeMonitor />
                   </div>
                 </div>

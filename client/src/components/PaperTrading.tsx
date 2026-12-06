@@ -46,9 +46,9 @@ export const PaperTrading: React.FC = () => {
                 description: `${action === 'BUY' ? 'Compraste' : 'Vendiste'} ${amount} ${asset} a $${price.toLocaleString()}`,
             });
             setAmount('');
-        } catch (error: any) {
+        } catch (error) {
             toast.error('Error ejecutando orden', {
-                description: error.response?.data?.error || 'Saldo insuficiente o error de conexión.',
+                description: (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Saldo insuficiente o error de conexión.',
             });
         } finally {
             setLoading(false);
@@ -61,7 +61,10 @@ export const PaperTrading: React.FC = () => {
         switch (asset) {
             case 'BLUE': return action === 'BUY' ? (d.blue?.venta ?? 0) : (d.blue?.compra ?? 0);
             case 'MEP': return action === 'BUY' ? (d.mep?.venta ?? 0) : (d.mep?.compra ?? 0);
-            case 'CRYPTO': return action === 'BUY' ? ((arbitrage as any)?.crypto?.ask || 0) : ((arbitrage as any)?.crypto?.bid || 0);
+            case 'CRYPTO': {
+                const crypto = (arbitrage as { crypto?: { ask?: number; bid?: number } } | null)?.crypto;
+                return action === 'BUY' ? (crypto?.ask || 0) : (crypto?.bid || 0);
+            }
             default: return 0;
         }
     };
@@ -139,7 +142,7 @@ export const PaperTrading: React.FC = () => {
                             <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Activo</label>
                             <select
                                 value={asset}
-                                onChange={(e) => setAsset(e.target.value as any)}
+                                onChange={(e) => setAsset(e.target.value as 'MEP' | 'BLUE' | 'CRYPTO')}
                                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white font-bold focus:outline-none focus:border-sky-500/50 appearance-none"
                             >
                                 <option value="MEP" className="bg-slate-900">Dólar MEP</option>

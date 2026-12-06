@@ -4,8 +4,15 @@ import { apiService } from '../services/api';
 import { logger } from '../utils/logger';
 import { DataFreshness } from './ui/DataFreshness';
 
+interface LiveBond {
+    ticker: string; description: string;
+    priceARS: number; priceUSD: number;
+    parity: number | string; tir: number | string; change: number;
+    source?: string; isEstimated?: boolean; estimated?: boolean;
+}
+
 export const LiveBondsPanel: React.FC = () => {
-    const [bonds, setBonds] = useState<any[]>([]);
+    const [bonds, setBonds] = useState<LiveBond[]>([]);
     const [loading, setLoading] = useState(true);
 
     const fetchBonds = async () => {
@@ -45,7 +52,7 @@ export const LiveBondsPanel: React.FC = () => {
             </h4>
 
             <div className="space-y-2">
-                {bonds.map((bond: any) => (
+                {bonds.map((bond) => (
                     <div key={bond.ticker} className="flex justify-between items-center text-sm border-b border-white/5 pb-1 last:border-0 hover:bg-white/5 px-2 py-1 rounded transition-colors group cursor-default">
                         <div>
                             <span className="font-bold text-slate-300">{bond.ticker}</span>

@@ -62,7 +62,7 @@ export async function unsubscribe(req: AuthRequest, res: Response): Promise<void
             // Solo borrar si la suscripción pertenece al usuario autenticado (evita IDOR)
             await prisma.pushSubscription.deleteMany({ where: { endpoint, userId } });
             res.json({ ok: true });
-        } catch (e) { /* ignore if not exist */ res.json({ ok: true }); }
+        } catch { /* ignore if not exist */ res.json({ ok: true }); }
     } else {
         res.json({ ok: true });
     }

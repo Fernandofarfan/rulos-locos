@@ -11,7 +11,7 @@ import authRoutes from './routes/auth.routes';
 import healthRoutes from './routes/health.routes';
 import logger from './utils/logger';
 import swaggerUi from 'swagger-ui-express';
-import { errorHandler, asyncHandler } from './middleware/errorHandler';
+import { errorHandler } from './middleware/errorHandler';
 import { requestTracking } from './middleware/requestTracking';
 import { createRateLimitStore } from './middleware/rateLimiters';
 import { provenanceReplacer } from './utils/provenance';
@@ -171,6 +171,15 @@ const swaggerSpec = {
         '/health': { get: { tags: ['System'], summary: 'Health check del servidor', responses: { '200': { description: 'OK' } } } },
         '/auth/login': { post: { tags: ['Auth'], summary: 'Login de usuario (email + password)', responses: { '200': { description: 'JWT token' } } } },
         '/auth/register': { post: { tags: ['Auth'], summary: 'Registro de nuevo usuario', responses: { '201': { description: 'Usuario creado' } } } },
+        '/auth/google': { post: { tags: ['Auth'], summary: 'Login con Google (credential de Google Identity)', responses: { '200': { description: 'JWT token' } } } },
+        '/auth/forgot': { post: { tags: ['Auth'], summary: 'Solicitar reseteo de contraseña (envía email con link). Siempre responde 200 para no enumerar usuarios', responses: { '200': { description: '{ ok: true }' } } } },
+        '/auth/reset': { post: { tags: ['Auth'], summary: 'Resetear contraseña con token de un solo uso (1h de validez). Revoca todas las sesiones', responses: { '200': { description: 'Contraseña actualizada' }, '400': { description: 'Token inválido o expirado' } } } },
+        '/auth/refresh': { post: { tags: ['Auth'], summary: 'Renovar access token con cookie rl_refresh', responses: { '200': { description: 'Nuevo JWT' }, '401': { description: 'Refresh token inválido' } } } },
+        '/auth/logout': { post: { tags: ['Auth'], summary: 'Cerrar sesión (limpia cookie rl_refresh)', responses: { '200': { description: 'OK' } } } },
+        '/auth/me': {
+            get: { tags: ['Auth'], summary: 'Datos del usuario autenticado', security: [{ BearerAuth: [] }], responses: { '200': { description: 'OK' }, '401': { description: 'No autenticado' } } },
+            delete: { tags: ['Auth'], summary: 'Eliminar cuenta (password o confirm:ELIMINAR para cuentas Google). Borra usuario y revoca sesiones', security: [{ BearerAuth: [] }], responses: { '200': { description: 'Cuenta eliminada' }, '401': { description: 'Credencial inválida' } } },
+        },
         '/portfolio': { 
             get: { tags: ['Portfolio'], summary: 'Listar posiciones del portfolio', security: [{ BearerAuth: [] }], responses: { '200': { description: 'OK' } } },
             post: { tags: ['Portfolio'], summary: 'Agregar posición', security: [{ BearerAuth: [] }], responses: { '201': { description: 'Posición creada' } } },

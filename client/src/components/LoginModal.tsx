@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { X, LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff, Loader } from 'lucide-react';
+import { X, LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff, Loader, MailCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { track } from '../utils/analytics';
+import client from '../services/api';
 import { GoogleLogin } from '@react-oauth/google';
 import type { CredentialResponse } from '@react-oauth/google';
 
@@ -10,7 +12,7 @@ interface LoginModalProps {
     onClose: () => void;
 }
 
-type Tab = 'login' | 'register';
+type Tab = 'login' | 'register' | 'forgot';
 
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     const { login, register, loginWithGoogle, error } = useAuth();
@@ -22,8 +24,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     const [require2fa, setRequire2fa] = useState(false);
     const [twoFactorCode, setTwoFactorCode] = useState('');
     const [googleCredential, setGoogleCredential] = useState<string | null>(null);
+    const [forgotSent, setForgotSent] = useState(false);
+    const [forgotError, setForgotError] = useState<string | null>(null);
     const dialogRef = React.useRef<HTMLDivElement>(null);
     useFocusTrap(isOpen, dialogRef, onClose);
+
+    const handleForgot = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmitting(true);
+        setForgotError(null);
+        try {
+            await client.post('/auth/forgot', { email: form.email });
+            setForgotSent(true);
+            track('auth.forgot', 'requested');
+        } catch {
+            setForgotError('No se pudo procesar la solicitud. Intentá de nuevo.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     const handleGoogleSuccess = async (res: CredentialResponse) => {
         if (!res.credential) return;
@@ -92,7 +111,66 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     </button>
                 </div>
 
-                {require2fa ? (
+                {tab === 'forgot' ? (
+                    forgotSent ? (
+                        <div className="text-center space-y-4 py-4">
+                            <MailCheck size={40} className="mx-auto text-emerald-400" />
+                            <h3 className="text-lg font-bold text-white">Revisá tu correo</h3>
+                            <p className="text-sm text-slate-400 leading-relaxed">
+                                Si el email existe en nuestra base, te llegó un link para restablecer tu contraseña. Vence en 1 hora.
+                            </p>
+                            <button
+                                onClick={() => { setTab('login'); setForgotSent(false); }}
+                                className="w-full text-xs text-slate-400 hover:text-white py-2 border border-white/10 rounded-xl hover:bg-white/5 transition-colors"
+                            >
+                                Volver al login
+                            </button>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleForgot} className="space-y-4">
+                            <div className="text-center mb-4">
+                                <Lock size={32} className="mx-auto text-indigo-400 mb-2" />
+                                <h3 className="text-lg font-bold text-white">Recuperar contraseña</h3>
+                                <p className="text-sm text-slate-400">Te enviamos un link para crear una nueva contraseña.</p>
+                            </div>
+
+                            <div className="relative">
+                                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                                <input
+                                    type="email"
+                                    placeholder="Email"
+                                    required
+                                    value={form.email}
+                                    onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                                    className={`${inputClass} pl-10`}
+                                    autoFocus
+                                />
+                            </div>
+
+                            {forgotError && (
+                                <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                                    {forgotError}
+                                </p>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-3 rounded-xl transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                                {submitting ? <Loader size={18} className="animate-spin" /> : <><Mail size={16} /> Enviar link</>}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setTab('login')}
+                                className="w-full text-xs text-slate-500 hover:text-white py-2"
+                            >
+                                Volver al login
+                            </button>
+                        </form>
+                    )
+                ) : require2fa ? (
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="text-center mb-6">
                             <Lock size={32} className="mx-auto text-indigo-400 mb-2" />
@@ -137,7 +215,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                     <>
                         {/* Tabs */}
                         <div className="flex gap-2 mb-6 bg-slate-900/40 p-1 rounded-xl">
-                            {(['login', 'register'] as Tab[]).map(t => (
+                            {(['login', 'register'] as const).map(t => (
                                 <button
                                     key={t}
                                     onClick={() => setTab(t)}
@@ -200,6 +278,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                                 </button>
                             </div>
                             {tab === 'register' && <p className="text-xs text-slate-400">La contraseña debe tener al menos 8 caracteres.</p>}
+
+                            {tab === 'login' && (
+                                <div className="text-right -mt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => { setTab('forgot'); setForgotSent(false); setForgotError(null); }}
+                                        className="text-xs text-slate-500 hover:text-accent-primary transition-colors"
+                                    >
+                                        ¿Olvidaste tu contraseña?
+                                    </button>
+                                </div>
+                            )}
 
                             {error && (
                                 <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">

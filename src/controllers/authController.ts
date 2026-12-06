@@ -1,6 +1,9 @@
 import { Request, Response, type CookieOptions } from 'express';
 import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'node:crypto';
 import prisma from '../utils/db';
+import config from '../config';
+import { sendPasswordResetEmail } from '../services/emailService';
 import { signToken, signRefreshToken, verifyRefreshToken } from '../middleware/auth';
 import logger from '../utils/logger';
 import { OAuth2Client } from 'google-auth-library';
@@ -312,6 +315,108 @@ class AuthController {
         } catch (error) {
             if (respondEncryptionUnavailable(error, res)) return;
             res.status(500).json({ error: 'Server err' });
+        }
+    }
+
+    /**
+     * POST /auth/forgot — solicita un link de restablecimiento.
+     * Siempre responde 200 { ok: true } para no permitir enumeración de usuarios.
+     */
+    async forgotPassword(req: Request, res: Response): Promise<void> {
+        if (!prisma) { res.status(503).json({ error: 'Base de datos no disponible' }); return; }
+        try {
+            const { email } = req.body as { email: string };
+            const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
+
+            if (user) {
+                const token = randomBytes(32).toString('base64url');
+                const tokenHash = createHash('sha256').update(token).digest('hex');
+                await prisma.passwordResetToken.create({
+                    data: {
+                        userId: user.id,
+                        tokenHash,
+                        expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hora
+                    },
+                });
+                const link = `${config.CLIENT_URL}/#reset-password?token=${token}`;
+                const sent = await sendPasswordResetEmail({ to: user.email, link });
+                if (!sent) {
+                    // Dev mode / SMTP no configurado: dejar el link en los logs para poder probar el flujo.
+                    logger.warn('[auth] Email no enviado (SMTP no configurado). Link de reseteo para %s: %s', user.email, link);
+                }
+            }
+
+            res.json({ ok: true });
+        } catch (error) {
+            logger.error('Error en forgotPassword: %s', (error as Error).message);
+            res.status(500).json({ error: 'Error interno del servidor' });
+        }
+    }
+
+    /**
+     * POST /auth/reset — aplica una nueva contraseña con un token válido (1h, single-use).
+     * Incrementa tokenVersion: revoca todas las sesiones y cookies de refresh existentes.
+     */
+    async resetPassword(req: Request, res: Response): Promise<void> {
+        if (!prisma) { res.status(503).json({ error: 'Base de datos no disponible' }); return; }
+        try {
+            const { token, password } = req.body as { token: string; password: string };
+            const tokenHash = createHash('sha256').update(token).digest('hex');
+
+            const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash } });
+            if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) {
+                res.status(400).json({ error: 'Link inválido o expirado' });
+                return;
+            }
+
+            const hashedPassword = await bcrypt.hash(password, 10);
+            await prisma.$transaction([
+                prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+                prisma.user.update({
+                    where: { id: record.userId },
+                    data: { password: hashedPassword, tokenVersion: { increment: 1 } },
+                }),
+            ]);
+
+            logger.info('[auth] Contraseña restablecida para userId=%s', record.userId);
+            res.json({ ok: true });
+        } catch (error) {
+            logger.error('Error en resetPassword: %s', (error as Error).message);
+            res.status(500).json({ error: 'Error interno del servidor' });
+        }
+    }
+
+    /**
+     * DELETE /auth/me — elimina la cuenta del usuario autenticado.
+     * Usuarios con contraseña: requiere { password }. Usuarios solo-Google: requiere { confirm: 'ELIMINAR' }.
+     */
+    async deleteMe(req: AuthRequest, res: Response): Promise<void> {
+        if (!prisma) { res.status(503).json({ error: 'Base de datos no disponible' }); return; }
+        try {
+            const userId = req.user?.id;
+            if (!userId) { res.status(401).json({ error: 'No autorizado' }); return; }
+
+            const user = await prisma.user.findUnique({ where: { id: userId } });
+            if (!user) { res.status(404).json({ error: 'Usuario no encontrado' }); return; }
+
+            const { password, confirm } = req.body as { password?: string; confirm?: string };
+            if (user.password) {
+                if (!password || !(await bcrypt.compare(password, user.password))) {
+                    res.status(401).json({ error: 'Contraseña incorrecta' });
+                    return;
+                }
+            } else if (confirm !== 'ELIMINAR') {
+                res.status(400).json({ error: 'Escribí ELIMINAR para confirmar' });
+                return;
+            }
+
+            await prisma.user.delete({ where: { id: userId } });
+            clearRefreshCookie(res);
+            logger.info('[auth] Cuenta eliminada: userId=%s', userId);
+            res.sendStatus(204);
+        } catch (error) {
+            logger.error('Error eliminando cuenta: %s', (error as Error).message);
+            res.status(500).json({ error: 'Error interno del servidor' });
         }
     }
 

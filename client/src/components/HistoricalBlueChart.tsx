@@ -3,7 +3,7 @@ import { RefreshCw, TrendingUp, TrendingDown, History, Download } from 'lucide-r
 import { useExportCSV } from '../hooks/useExportCSV';
 import { cutoffMonths } from '../utils/dateWindow';
 import { createChart, ColorType } from 'lightweight-charts';
-import type { IChartApi, ISeriesApi } from 'lightweight-charts';
+import type { IChartApi, ISeriesApi, Time } from 'lightweight-charts';
 import { DataFreshness } from './ui/DataFreshness';
 
 interface PriceRecord {
@@ -204,7 +204,7 @@ function TradingViewChart({ data, isUp }: { data: PriceRecord[], isUp: boolean }
 
         // Parse data
         const formattedData = data.map(d => ({
-            time: d.fecha as any, // YYYY-MM-DD
+            time: d.fecha as Time, // YYYY-MM-DD
             value: d.venta,
         }));
         newSeries.setData(formattedData);

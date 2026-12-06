@@ -45,6 +45,24 @@
 
 ---
 
+## ✅ Implementado: V3.3.0 - Seguridad, Limpieza y Observabilidad
+
+### 🔐 Ciclo de vida de la cuenta
+- [x] **Recupero de contraseña end-to-end**: `POST /auth/forgot` (token SHA-256 hasheado, 1 uso, expira en 1h, respuesta genérica anti-enumeración) + `POST /auth/reset` (revoca todas las sesiones vía `tokenVersion`) + vistas "Olvidé mi contraseña" en LoginModal y ruta `#reset-password` en el cliente.
+- [x] **Baja de cuenta**: `DELETE /auth/me` con verificación de contraseña (o `confirm: ELIMINAR` para cuentas solo-Google), borrado en cascada del usuario y revocación de sesiones. UI en SettingsModal.
+
+### 🧹 Higiene de código
+- [x] **Dead code eliminado**: 10 componentes sin importadores removidos (ToastContainer, CommandPalette, PortfolioManager, HeroCard, KioskMode, TimeMachine, RendimientoComparador, InstrumentComparer, AchievementSystem, hooks asociados). `MultiCurrencyComparator` y `CorrelacionDolarInflacion` reintegrados a vistas activas.
+- [x] **`any` sweep**: reducción de warnings ESLint de 156 a <60 (~63%), con tipado estricto de `lightweight-charts` (IChartApi, Time, UTCTimestamp) y respuestas de API.
+
+### 📈 Observabilidad
+- [x] **Web Vitals reales**: reporter `utils/vitals.ts` (LCP, CLS, INP, FCP, TTFB) que envía métricas una vez por carga vía `sendBeacon` a `/api/analytics/vitals`.
+
+### 📚 Documentación
+- [x] Swagger actualizado con los endpoints de auth (forgot, reset, refresh, logout, me, google).
+
+---
+
 ## 📅 Roadmap Próximos Sprints (Post v3.1)
 
 ### Sprint v3.2: Advanced Analytics & AI

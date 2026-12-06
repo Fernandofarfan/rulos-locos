@@ -2,11 +2,25 @@ import React, { useState, useCallback } from 'react';
 import { FileDown, X, Printer } from 'lucide-react';
 import { apiService } from '../services/api';
 
+interface ReportEconomics {
+    macro?: {
+        inflacion?: { mensual?: number; interanual?: number };
+        risk?: number;
+    };
+    global?: import('../types').GlobalIndex[];
+}
+
+interface ReportRates {
+    badlar?: { tna?: number; tem?: number };
+    plazoFijo?: { tna?: number };
+    realRate?: number;
+}
+
 interface ReportData {
-    rate?: any;
-    dolares?: any;
-    economics?: any;
-    rates?: any;
+    rate?: import('../types').PriceData | null;
+    dolares?: Record<string, { compra?: number; venta?: number } | undefined> | null;
+    economics?: ReportEconomics | null;
+    rates?: ReportRates | null;
     timestamp: string;
 }
 
@@ -42,7 +56,7 @@ export const PDFExport: React.FC = () => {
         ]);
         setData({
             rate: rateRes.status === 'fulfilled' ? rateRes.value : null,
-            dolares: arbRes.status === 'fulfilled' ? (arbRes.value as any)?.dolares : null,
+            dolares: arbRes.status === 'fulfilled' ? arbRes.value?.dolares : null,
             economics: ecoRes.status === 'fulfilled' ? ecoRes.value : null,
             rates: ratesRes.status === 'fulfilled' ? ratesRes.value : null,
             timestamp: new Date().toLocaleString('es-AR'),
@@ -151,7 +165,7 @@ export const PDFExport: React.FC = () => {
                                         {d?.oficial?.venta && d?.blue?.venta && (
                                             <p className="text-xs text-slate-500 mt-2 print:text-slate-500">
                                                 Brecha Blue/Oficial: <strong>{(((d.blue.venta / d.oficial.venta) - 1) * 100).toFixed(1)}%</strong>
-                                                {' · '}Brecha MEP/Oficial: <strong>{(((d.mep?.venta / d.oficial.venta) - 1) * 100).toFixed(1)}%</strong>
+                                                {' · '}Brecha MEP/Oficial: <strong>{((((d.mep?.venta ?? 0) / d.oficial.venta) - 1) * 100).toFixed(1)}%</strong>
                                             </p>
                                         )}
                                     </Section>
@@ -178,14 +192,14 @@ export const PDFExport: React.FC = () => {
                                     )}
 
                                     {/* Mercado Global */}
-                                    {eco?.global?.length > 0 && (
+                                    {(eco?.global?.length ?? 0) > 0 && (
                                         <Section title="Mercado Internacional">
                                             <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
-                                                {eco.global.slice(0, 6).map((g: any) => (
+                                                {(eco?.global ?? []).slice(0, 6).map(g => (
                                                     <KPI
                                                         key={g.symbol}
-                                                        label={g.symbol?.replace('-USD', '').replace('^', '').replace('=F', '')}
-                                                        value={g.price?.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                                                        label={g.symbol?.replace('-USD', '').replace('^', '').replace('=F', '') ?? '—'}
+                                                        value={g.price?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—'}
                                                         sub={g.change != null ? `${g.change > 0 ? '+' : ''}${g.change?.toFixed(2)}%` : undefined}
                                                     />
                                                 ))}

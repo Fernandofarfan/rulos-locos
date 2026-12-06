@@ -30,7 +30,9 @@ export const ArbitrageHub: React.FC<ArbitrageHubProps> = ({ opportunities, histo
     const [showConfig, setShowConfig] = useState(false);
 
     // Simulation State
-    const [simulatedTrades, setSimulatedTrades] = useState<any[]>([]);
+interface SimTrade { id: number | string; date: string; description: string; rentabilidad: number | string; buyPrice: number | string; sellPrice: number | string; ganancia: number | string; }
+
+    const [simulatedTrades, setSimulatedTrades] = useState<SimTrade[]>([]);
     const [showSimHistory, setShowSimHistory] = useState(false);
 
     // Sort State
@@ -303,7 +305,7 @@ export const ArbitrageHub: React.FC<ArbitrageHubProps> = ({ opportunities, histo
                         {simulatedTrades.length === 0 ? (
                             <div className="text-center text-slate-500 text-sm py-10">No hay operaciones simuladas</div>
                         ) : (
-                            simulatedTrades.map((trade: any) => (
+                            simulatedTrades.map((trade) => (
                                 <div key={trade.id} className="bg-white/5 p-3 rounded-lg border border-white/5 space-y-2">
                                     <div className="flex justify-between items-start">
                                         <div>

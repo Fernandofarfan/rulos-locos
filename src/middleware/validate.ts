@@ -31,6 +31,20 @@ export const LoginSchema = z.object({
     twoFactorCode: z.union([z.string().regex(/^\d{6}$/), z.literal('')]).optional(),
 });
 
+export const ForgotPasswordSchema = z.object({
+    email: z.string().trim().toLowerCase().email().max(254),
+});
+
+export const ResetPasswordSchema = z.object({
+    token: z.string().min(10).max(200),
+    password: z.string().min(8).max(128),
+});
+
+export const DeleteAccountSchema = z.object({
+    password: z.string().min(1).max(128).optional(),
+    confirm: z.string().max(20).optional(),
+});
+
 export const PricesSchema = z.object({
     blue: z.coerce.number().nonnegative().optional(),
     mep: z.coerce.number().nonnegative().optional(),

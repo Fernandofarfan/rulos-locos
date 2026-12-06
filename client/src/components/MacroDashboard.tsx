@@ -5,13 +5,21 @@ import { exportToCSV } from '../utils/exportCSV';
 import { Tooltip } from './ui/Tooltip';
 import { LiveBondsPanel } from './LiveBondsPanel';
 
+interface MarketSymbol {
+    symbol?: string;
+    ticker?: string;
+    price?: number;
+    change?: number;
+    name?: string;
+}
+
 interface MarketData {
     market: {
-        merval: any[];
-        cedears: any[];
-        bonds: any[];
+        merval: MarketSymbol[];
+        cedears: MarketSymbol[];
+        bonds: MarketSymbol[];
     };
-    global: any[];
+    global: MarketSymbol[];
     macro?: {
         baseMonetaria: number;
         reserves: number;
@@ -42,7 +50,7 @@ export const MacroDashboard: React.FC = () => {
         return () => clearInterval(interval);
     }, []);
 
-    const renderMetric = (label: string, value: string | number, change?: number, prefix: string = '$') => {
+    const renderMetric = (label: string, value: string | number | undefined, change?: number, prefix: string = '$') => {
         const isPositive = change && change >= 0;
         const colorClass = change ? (isPositive ? 'text-emerald-400' : 'text-rose-400') : 'text-white';
 
@@ -77,7 +85,7 @@ export const MacroDashboard: React.FC = () => {
     if (!data) return null;
 
     // Helper to find symbol in list
-    const find = (list: any[], sym: string) => list?.find((i: any) => i.symbol === sym || i.ticker === sym);
+    const find = (list: MarketSymbol[] | undefined, sym: string) => list?.find(i => i.symbol === sym || i.ticker === sym);
 
     // Global Indices
     const sp500 = find(data.global, '^GSPC');
@@ -94,9 +102,9 @@ export const MacroDashboard: React.FC = () => {
 
     const handleExportCSV = () => {
         const allData = [
-            ...(data?.market?.merval?.map((s: any) => ({ seccion: 'MERVAL', ticker: s.ticker, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
-            ...(data?.market?.cedears?.map((s: any) => ({ seccion: 'CEDEAR', ticker: s.ticker, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
-            ...(data?.market?.bonds?.map((s: any) => ({ seccion: 'BONO', ticker: s.ticker ?? s.symbol, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
+            ...(data?.market?.merval?.map((s: MarketSymbol) => ({ seccion: 'MERVAL', ticker: s.ticker, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
+            ...(data?.market?.cedears?.map((s: MarketSymbol) => ({ seccion: 'CEDEAR', ticker: s.ticker, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
+            ...(data?.market?.bonds?.map((s: MarketSymbol) => ({ seccion: 'BONO', ticker: s.ticker ?? s.symbol, precio: s.price?.toFixed(2) ?? '-', cambio_pct: s.change?.toFixed(2) ?? '0' })) ?? []),
         ];
         exportToCSV(allData, 'mercado_local');
     };
@@ -177,13 +185,13 @@ export const MacroDashboard: React.FC = () => {
                         <Activity size={12} /> Merval Lideres
                     </h4>
                     <div className="space-y-2">
-                        {data.market?.merval?.slice(0, 5).map((stock: any) => (
+                        {data.market?.merval?.slice(0, 5).map((stock: MarketSymbol) => (
                             <div key={stock.ticker} className="flex justify-between items-center text-sm border-b border-white/5 pb-1 last:border-0 hover:bg-white/5 px-2 py-1 rounded transition-colors cursor-default">
                                 <span className="font-bold text-slate-300">{stock.ticker}</span>
                                 <div className="flex gap-4">
                                     <span className="font-mono text-white">${stock.price?.toFixed(0) || '-'}</span>
-                                    <span className={`font-mono font-bold w-16 text-right ${stock.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                        {stock.change > 0 ? '+' : ''}{stock.change?.toFixed(2) || '0.00'}%
+                                    <span className={`font-mono font-bold w-16 text-right ${(stock.change ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                        {(stock.change ?? 0) > 0 ? '+' : ''}{stock.change?.toFixed(2) || '0.00'}%
                                     </span>
                                 </div>
                             </div>
@@ -197,13 +205,13 @@ export const MacroDashboard: React.FC = () => {
                         <DollarSign size={12} /> Cedears (Volumen)
                     </h4>
                     <div className="space-y-2">
-                        {data.market?.cedears?.slice(0, 5).map((stock: any) => (
+                        {data.market?.cedears?.slice(0, 5).map((stock: MarketSymbol) => (
                             <div key={stock.ticker} className="flex justify-between items-center text-sm border-b border-white/5 pb-1 last:border-0 hover:bg-white/5 px-2 py-1 rounded transition-colors cursor-default">
                                 <span className="font-bold text-slate-300">{stock.ticker}</span>
                                 <div className="flex gap-4">
                                     <span className="font-mono text-white">${stock.price?.toFixed(0) || '-'}</span>
-                                    <span className={`font-mono font-bold w-16 text-right ${stock.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                        {stock.change > 0 ? '+' : ''}{stock.change?.toFixed(2) || '0.00'}%
+                                    <span className={`font-mono font-bold w-16 text-right ${(stock.change ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                        {(stock.change ?? 0) > 0 ? '+' : ''}{stock.change?.toFixed(2) || '0.00'}%
                                     </span>
                                 </div>
                             </div>

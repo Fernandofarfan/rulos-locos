@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Clock, TrendingUp, TrendingDown, Activity } from 'lucide-react';
 import { apiService } from '../services/api';
 import { createChart, ColorType } from 'lightweight-charts';
-import type { IChartApi, ISeriesApi } from 'lightweight-charts';
+import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts';
 import { filterLastHours } from '../utils/dateWindow';
 import { DataFreshness } from './ui/DataFreshness';
 
@@ -177,7 +177,7 @@ function TradingViewChart({ data, isPos }: { data: PricePoint[], isPos: boolean 
         const seen = new Set<number>();
         const formattedData = data
             .map((d) => ({
-                time: Math.floor(d.timestamp / 1000) as any,
+                time: Math.floor(d.timestamp / 1000) as UTCTimestamp,
                 value: d.price,
             }))
             .filter((d) => {

@@ -38,8 +38,8 @@ export const TwoFactorManager = () => {
             setSecret(null);
             setToken('');
             await refreshUser();
-        } catch (error: any) {
-            toast.error('Código Inválido', { description: error.response?.data?.error || 'Verificá el código.' });
+        } catch (error) {
+            toast.error('Código Inválido', { description: (error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Verificá el código.' });
         } finally {
             setLoading(false);
         }

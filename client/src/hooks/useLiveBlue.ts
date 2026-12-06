@@ -1,8 +1,8 @@
 import { useRef, useState, useCallback } from 'react';
+import { toast } from 'sonner';
 import { useArbitrageStream } from './useRealtime';
 import { useSoundAlert } from './useSoundAlert';
 import { useVoiceAlert } from './useVoiceAlert';
-import { fireToast } from './useToast';
 
 interface LiveBlueData {
     price: number;
@@ -53,22 +53,19 @@ export function useLiveBlue(opts: UseLiveBlueOptions = {}): LiveBlueData {
 
         // Sound + toast alerts if price moved significantly
         if (prev > 0 && Math.abs(changePct) >= alertThresholdPct) {
+            const formatted = `$${price.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
             if (changePct > 0) {
                 if (soundEnabled) play('up');
                 if (voiceEnabled) speakPriceChange('dólar blue', price, 'sube');
-                fireToast({
-                    type: 'price-up',
-                    title: `Blue ▲ +${changePct.toFixed(1)}%`,
-                    message: `El dólar blue sube a $${price.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`,
+                toast.success(`Blue ▲ +${changePct.toFixed(1)}%`, {
+                    description: `El dólar blue sube a ${formatted}`,
                     duration: 5000,
                 });
             } else {
                 if (soundEnabled) play('down');
                 if (voiceEnabled) speakPriceChange('dólar blue', price, 'baja');
-                fireToast({
-                    type: 'price-down',
-                    title: `Blue ▼ ${changePct.toFixed(1)}%`,
-                    message: `El dólar blue baja a $${price.toLocaleString('es-AR', { maximumFractionDigits: 0 })}`,
+                toast.warning(`Blue ▼ ${changePct.toFixed(1)}%`, {
+                    description: `El dólar blue baja a ${formatted}`,
                     duration: 5000,
                 });
             }

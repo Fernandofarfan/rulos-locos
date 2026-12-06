@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Shield, TrendingDown, TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react';
-import { createChart } from 'lightweight-charts';
+import { createChart, ColorType } from 'lightweight-charts';
+import type { IChartApi, Time } from 'lightweight-charts';
 import { apiService } from '../services/api';
 import { cutoffMonths } from '../utils/dateWindow';
 import { DataFreshness } from './ui/DataFreshness';
@@ -30,7 +31,7 @@ export const ReservasBCRA: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [freshness, setFreshness] = useState<{ source: string; timestamp?: string; estimated?: boolean; isEstimated?: boolean }>({ source: 'BCRA' });
     const chartRef = useRef<HTMLDivElement>(null);
-    const chartInstanceRef = useRef<any>(null);
+    const chartInstanceRef = useRef<IChartApi | null>(null);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -51,7 +52,7 @@ export const ReservasBCRA: React.FC = () => {
         const chart = createChart(chartRef.current, {
             width: chartRef.current.clientWidth,
             height: 220,
-            layout: { background: { color: 'transparent' } as any, textColor: '#94a3b8', fontSize: 11 },
+            layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#94a3b8', fontSize: 11 },
             grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
             crosshair: { vertLine: { labelBackgroundColor: '#1e2535' }, horzLine: { labelBackgroundColor: '#1e2535' } },
             rightPriceScale: { borderColor: 'rgba(255,255,255,0.05)' },
@@ -70,13 +71,13 @@ export const ReservasBCRA: React.FC = () => {
             color: '#3b82f6', lineWidth: 2, title: 'Brutas',
             crosshairMarkerVisible: true, crosshairMarkerRadius: 4,
         });
-        brutasSeries.setData(slice.map(d => ({ time: d.fecha as any, value: d.valor })));
+        brutasSeries.setData(slice.map(d => ({ time: d.fecha as Time, value: d.valor })));
 
         // Netas estimation (proxy: brutas × ~0.5 historically in Argentina)
         const netasSeries = chart.addLineSeries({
             color: '#f97316', lineWidth: 2, lineStyle: 1, title: 'Netas (est.)',
         });
-        netasSeries.setData(slice.map(d => ({ time: d.fecha as any, value: d.valor * 0.5 })));
+        netasSeries.setData(slice.map(d => ({ time: d.fecha as Time, value: d.valor * 0.5 })));
 
         // 30-day trend projection
         const recent = slice.filter(d => Date.parse(d.fecha) >= Date.parse(slice[slice.length - 1].fecha) - 60 * 86400000);
@@ -88,11 +89,11 @@ export const ReservasBCRA: React.FC = () => {
         const projData = projected.map((v, i) => {
             const d = new Date(lastDate);
             d.setDate(d.getDate() + i + 1);
-            return { time: d.toISOString().split('T')[0] as any, value: Math.max(0, v) };
+            return { time: d.toISOString().split('T')[0] as Time, value: Math.max(0, v) };
         });
         // Connect with last real point
         projSeries.setData([
-            { time: slice[slice.length - 1].fecha as any, value: values[values.length - 1] },
+            { time: slice[slice.length - 1].fecha as Time, value: values[values.length - 1] },
             ...projData,
         ]);
 

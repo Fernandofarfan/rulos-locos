@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GitCompare, RefreshCw, TrendingUp } from 'lucide-react';
-import { createChart } from 'lightweight-charts';
+import { createChart, ColorType } from 'lightweight-charts';
+import type { IChartApi, Time } from 'lightweight-charts';
 import { useRef } from 'react';
 import { apiService } from '../services/api';
 import { filterSeries } from '../utils/dateWindow';
@@ -30,7 +31,7 @@ export const AssetComparer: React.FC = () => {
     const [dataB, setDataB] = useState<{ labels: string[]; values: number[] } | null>(null);
     const [loading, setLoading] = useState(false);
     const chartRef = useRef<HTMLDivElement>(null);
-    const chartInstanceRef = useRef<any>(null);
+    const chartInstanceRef = useRef<IChartApi | null>(null);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -60,7 +61,7 @@ export const AssetComparer: React.FC = () => {
         const chart = createChart(chartRef.current, {
             width: chartRef.current.clientWidth,
             height: 220,
-            layout: { background: { color: 'transparent' } as any, textColor: '#94a3b8', fontSize: 11 },
+            layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#94a3b8', fontSize: 11 },
             grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
             crosshair: { vertLine: { labelBackgroundColor: '#1e2535' }, horzLine: { labelBackgroundColor: '#1e2535' } },
             rightPriceScale: { borderColor: 'rgba(255,255,255,0.05)' },
@@ -73,14 +74,14 @@ export const AssetComparer: React.FC = () => {
         const metaB = ASSETS.find(a => a.key === assetB)!;
 
         const sA = chart.addLineSeries({ color: metaA.color, lineWidth: 2, title: metaA.label });
-        sA.setData(labelsA.map((t, i) => ({ time: t as any, value: normA[i] })));
+        sA.setData(labelsA.map((t, i) => ({ time: t as Time, value: normA[i] })));
 
         const sB = chart.addLineSeries({ color: metaB.color, lineWidth: 2, lineStyle: 1, title: metaB.label });
-        sB.setData(labelsB.map((t, i) => ({ time: t as any, value: normB[i] })));
+        sB.setData(labelsB.map((t, i) => ({ time: t as Time, value: normB[i] })));
 
         // Baseline at 100
         const baselineSeries = chart.addLineSeries({ color: 'rgba(255,255,255,0.15)', lineWidth: 1, lineStyle: 2 });
-        baselineSeries.setData(labelsA.map(t => ({ time: t as any, value: 100 })));
+        baselineSeries.setData(labelsA.map(t => ({ time: t as Time, value: 100 })));
 
         chart.timeScale().fitContent();
 

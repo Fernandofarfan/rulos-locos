@@ -41,6 +41,8 @@ export interface StockItem {
     price: number;
     change: number;
     vol?: string;
+    isEstimated?: boolean;
+    estimated?: boolean;
 }
 
 /** CEDEAR cotizado en pesos */
@@ -66,6 +68,21 @@ export interface GlobalIndex {
     name: string;
     price: number;
     change: number;
+    /** Símbolo de la fuente original (ej. ^GSPC, BTC-USD, GC=F) */
+    symbol?: string;
+    isEstimated?: boolean;
+    estimated?: boolean;
+}
+
+/** Contrato de futuros de dólar (Matba ROFEX) */
+export interface RofexContract {
+    ticker?: string;
+    name?: string;
+    price?: number;
+    close?: number;
+    volume?: number;
+    impliciTna?: number;
+    tna?: number;
 }
 
 /** Snapshot completo del dashboard (respuesta de /api/economics/dashboard) */
@@ -88,6 +105,8 @@ export interface DashboardData {
     };
     /** Índices bursátiles globales (S&P500, Nasdaq, Dow Jones…) */
     global: GlobalIndex[];
+    /** Contratos de futuros ROFEX (opcional según disponibilidad del backend) */
+    rofex?: RofexContract[];
     timestamp: string;
 }
 

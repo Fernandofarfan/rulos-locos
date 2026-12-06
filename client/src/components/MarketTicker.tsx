@@ -9,11 +9,13 @@ interface TickerItem {
     suffix?: string;
 }
 
+interface DolarQuote { venta?: number; compra?: number }
+
 interface MarketTickerProps {
-    rate?: any;
-    dolares?: any;
-    global?: any[];
-    merval?: any[];
+    rate?: import('../types').PriceData | null;
+    dolares?: Record<string, DolarQuote | undefined>;
+    global?: import('../types').GlobalIndex[];
+    merval?: import('../types').StockItem[];
 }
 
 const TickerCell: React.FC<{ item: TickerItem }> = ({ item }) => {
@@ -48,7 +50,7 @@ export const MarketTicker: React.FC<MarketTickerProps> = ({ rate, dolares, globa
         dolares?.mep?.venta && { label: 'MEP', value: dolares.mep.venta.toFixed(0), prefix: '$' },
         dolares?.ccl?.venta && { label: 'CCL', value: dolares.ccl.venta.toFixed(0), prefix: '$' },
         dolares?.oficial?.venta && { label: 'OFICIAL', value: dolares.oficial.venta.toFixed(0), prefix: '$' },
-        ...global.slice(0, 6).map((item: any) => ({
+        ...global.slice(0, 6).map(item => ({
             label: `${item.symbol?.replace('-USD', '').replace('^', '').replace('=F', '') || item.name}${item.isEstimated || item.estimated ? ' (Estimado)' : ''}`,
             value: item.price >= 1000
                 ? item.price.toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -56,7 +58,7 @@ export const MarketTicker: React.FC<MarketTickerProps> = ({ rate, dolares, globa
             change: item.change,
             prefix: item.symbol?.includes('=F') || !item.symbol?.includes('^') ? '$' : '',
         })),
-        ...merval.slice(0, 4).map((s: any) => ({
+        ...merval.slice(0, 4).map(s => ({
             label: `${s.ticker}${s.isEstimated || s.estimated ? ' (Estimado)' : ''}`,
             value: s.price?.toFixed(0) ?? '-',
             change: s.change,

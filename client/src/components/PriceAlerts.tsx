@@ -188,7 +188,7 @@ export const PriceAlerts: React.FC<PriceAlertsProps> = ({ prices }) => {
                     <select
                         aria-label="Activo de la alerta"
                         value={newToken}
-                        onChange={(e) => setNewToken(e.target.value as any)}
+                        onChange={(e) => setNewToken(e.target.value as 'blue' | 'mep' | 'oficial' | 'crypto')}
                         className="bg-black/40 text-sm text-white border border-white/10 rounded-lg px-2 py-2 outline-none focus:border-accent-secondary/50"
                     >
                         <option value="blue">Blue</option>
@@ -199,7 +199,7 @@ export const PriceAlerts: React.FC<PriceAlertsProps> = ({ prices }) => {
                     <select
                         aria-label="Condición de la alerta"
                         value={newCondition}
-                        onChange={(e) => setNewCondition(e.target.value as any)}
+                        onChange={(e) => setNewCondition(e.target.value as 'above' | 'below')}
                         className="bg-black/40 text-sm text-white border border-white/10 rounded-lg px-2 py-2 outline-none focus:border-accent-secondary/50"
                     >
                         <option value="above">Mayor a</option>

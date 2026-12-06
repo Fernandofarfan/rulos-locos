@@ -16,7 +16,12 @@ export const CERCalculator: React.FC = () => {
     const [freshness, setFreshness] = useState<{ source: string; timestamp?: string; estimated?: boolean; isEstimated?: boolean }>({ source: 'ArgentinaDatos' });
     const [amount, setAmount] = useState('100000');
     const [startDate, setStartDate] = useState('2021-01-01');
-    const [result, setResult] = useState<any>(null);
+    const [result, setResult] = useState<{
+        originalAmount: number; adjustedAmount: number; nominalGain: number; nominalGainPct: number;
+        startDate: string; latestDate: string; ratio: number;
+        startUVA: number; latestUVA: number;
+        chartLabels: string[]; chartValues: number[];
+    } | null>(null);
 
     useEffect(() => {
         const fetchUVA = async () => {

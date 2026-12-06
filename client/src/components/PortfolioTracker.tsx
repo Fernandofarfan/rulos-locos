@@ -44,7 +44,7 @@ export const PortfolioTracker: React.FC<PortfolioTrackerProps> = ({ currentPrice
         setSyncing(true);
         try {
             const data = await apiService.getPortfolio();
-            const apiPositions: Position[] = (data?.positions ?? []).map((p: any) => ({
+            const apiPositions: Position[] = (data?.positions ?? []).map((p: Position & { id: string | number }) => ({
                 id: String(p.id),
                 asset: p.asset,
                 buyPrice: Number(p.buyPrice),

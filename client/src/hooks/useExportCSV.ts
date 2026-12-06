@@ -4,7 +4,7 @@ import { useCallback } from 'react';
  * Hook to export an array of objects to a CSV file.
  */
 export function useExportCSV() {
-    const exportToCSV = useCallback(<T extends Record<string, any>>(
+    const exportToCSV = useCallback(<T extends object>(
         data: T[],
         filename: string,
         columns?: (keyof T)[]

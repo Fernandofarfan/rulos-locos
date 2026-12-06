@@ -175,7 +175,7 @@ export class AlertService {
                 `<i>Rulos Locos - ${new Date().toLocaleString('es-AR')}</i>`;
 
             // Enviar por Telegram
-            const telegramSent = await notificationService.sendTelegramMessage(message);
+            await notificationService.sendTelegramMessage(message);
 
             try {
                 await broadcastPush({

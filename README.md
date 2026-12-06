@@ -18,7 +18,7 @@ Plataforma profesional en tiempo real para analisis de arbitrajes, cotizaciones 
 - **TypeScript estricto**: 0 errores de compilacion en Frontend y Backend.
 - **Base de Datos Nube**: PostgreSQL en **Supabase** via Prisma ORM.
 - **Despliegue Serverless**: Frontend (Vite) + Backend (Express) en **Vercel**.
-- **Autenticacion Robusta**: Login tradicional, 2FA (TOTP), **Google OAuth** y refresh tokens JWT.
+- **Autenticacion Robusta**: Login tradicional, 2FA (TOTP), **Google OAuth**, refresh tokens JWT, **reseteo de contrasena por email** y **baja de cuenta**.
 - **Seguridad**: Headers CSP, XSS protection, rate limiting escalonado, CORS restrictivo.
 - **73 tests**: API integration + unit tests backend pasando.
 
@@ -142,6 +142,9 @@ VAPID_CONTACT_EMAIL="admin@rulos-locos.com.ar"
 | GET | `/api/v1/exchange/prices/:symbol` | Precios multi-exchange |
 | POST | `/api/v1/auth/login` | Login (devuelve access + refresh token) |
 | POST | `/api/v1/auth/refresh` | Refrescar token |
+| POST | `/api/v1/auth/forgot` | Solicitar reseteo de contrasena (email con link de 1 uso / 1h) |
+| POST | `/api/v1/auth/reset` | Restablecer contrasena con token (revoca sesiones) |
+| GET/DELETE | `/api/v1/auth/me` | Perfil del usuario / eliminar cuenta |
 | GET | `/api/v1/paper-trading/usage` | Uso de Paper Trading (tier free: 20/dia) |
 | GET | `/api/docs` | Swagger UI |
 

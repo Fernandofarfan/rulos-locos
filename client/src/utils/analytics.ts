@@ -9,7 +9,7 @@ function getSession(): string {
     return sessionId;
 }
 
-export function track(name: 'section.open' | 'tab.open' | 'tool.open', feature: string): void {
+export function track(name: 'section.open' | 'tab.open' | 'tool.open' | 'auth.forgot' | 'auth.reset', feature: string): void {
     if (!navigator.sendBeacon) return;
     const base = import.meta.env.VITE_API_URL || '/api';
     const body = JSON.stringify({ name, path: '/', props: { feature }, sessionHash: getSession() });

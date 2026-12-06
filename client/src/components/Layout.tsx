@@ -48,6 +48,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChan
         };
     }, [isMenuOpen]);
 
+    // Abrir el modal de login desde fuera del Layout (ej: tras restablecer contraseña)
+    React.useEffect(() => {
+        const openLogin = () => setIsLoginOpen(true);
+        window.addEventListener('rl:open-login', openLogin);
+        return () => window.removeEventListener('rl:open-login', openLogin);
+    }, []);
+
     const handleSearch = () => {
         if (onOpenSearch) {
             onOpenSearch();

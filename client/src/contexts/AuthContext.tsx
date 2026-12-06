@@ -9,7 +9,7 @@ export interface AuthUser {
     name?: string;
     twoFactorEnabled?: boolean;
     telegramId?: string;
-    apiKeys?: any[];
+    apiKeys?: { id: string; exchange: string; apiKey?: string; createdAt?: string; updatedAt?: string }[];
 }
 
 interface LoginPayload { email: string; password: string; twoFactorCode?: string; }
@@ -22,6 +22,7 @@ interface AuthContextType {
     login: (payload: LoginPayload) => Promise<{ ok: boolean; require2fa?: boolean; userId?: string }>;
     register: (payload: RegisterPayload) => Promise<{ ok: boolean }>;
     loginWithGoogle: (credential: string, twoFactorCode?: string) => Promise<{ ok: boolean; require2fa?: boolean }>;
+    deleteAccount: (payload: { password?: string; confirm?: string }) => Promise<{ ok: boolean; error?: string }>;
     logout: () => void;
     isAuthenticated: boolean;
     refreshUser: () => Promise<void>;
@@ -73,8 +74,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setAccessToken(data.token);
             setUser(data.user);
             return { ok: true };
-        } catch (e: any) {
-            const msg = e?.response?.data?.error || 'Error al iniciar sesión';
+        } catch (e) {
+            const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Error al iniciar sesión';
             setError(msg);
             return { ok: false };
         }
@@ -87,8 +88,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setAccessToken(data.token);
             setUser(data.user);
             return { ok: true };
-        } catch (e: any) {
-            const msg = e?.response?.data?.error || 'Error al registrarse';
+        } catch (e) {
+            const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Error al registrarse';
             setError(msg);
             return { ok: false };
         }
@@ -102,10 +103,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             setAccessToken(data.token);
             setUser(data.user);
             return { ok: true };
-        } catch (e: any) {
-            const msg = e?.response?.data?.error || 'Falló autenticación con Google';
+        } catch (e) {
+            const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Falló autenticación con Google';
             setError(msg);
             return { ok: false };
+        }
+    };
+
+    const deleteAccount = async (payload: { password?: string; confirm?: string }) => {
+        setError(null);
+        try {
+            await client.delete('/auth/me', { data: payload });
+            clearAuth();
+            return { ok: true };
+        } catch (e) {
+            const msg = (e as { response?: { data?: { error?: string } } })?.response?.data?.error || 'No se pudo eliminar la cuenta';
+            setError(msg);
+            return { ok: false, error: msg };
         }
     };
 
@@ -126,6 +140,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             login,
             register,
             loginWithGoogle,
+            deleteAccount,
             logout,
             isAuthenticated: !!user,
             refreshUser: fetchMe

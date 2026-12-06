@@ -167,9 +167,18 @@ router.get('/analytics/summary', authenticateToken, requireAdmin, (req, res) => 
 router.post('/newsletter/send', authenticateToken, requireAdmin, (req, res) => sendWeeklyNewsletter(req, res));
 router.get('/newsletter/preview', (req, res) => previewNewsletter(req, res));
 
-// Web Vitals
+// Web Vitals — acepta { metric, value, page } o un batch { vitals: [{ metric, value }], page }
 router.post('/analytics/vitals', rateLimiters.fast, (req, res) => {
-    const { metric, value, page } = req.body;
+    const { metric, value, page, vitals } = req.body;
+    if (Array.isArray(vitals)) {
+        for (const entry of vitals.slice(0, 20)) {
+            if (entry && typeof entry.metric === 'string') {
+                logger.info('[WebVital] %s: %sms (%s)', entry.metric, entry.value, page || '/');
+            }
+        }
+        res.json({ ok: true });
+        return;
+    }
     if (!metric) { res.status(400).json({ error: 'Missing metric' }); return; }
     logger.info('[WebVital] %s: %sms (%s)', metric, value, page || '/');
     res.json({ ok: true });

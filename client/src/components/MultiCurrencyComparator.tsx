@@ -116,8 +116,9 @@ export const MultiCurrencyComparator: React.FC<{ blueRate?: number }> = ({ blueR
 
             {/* Amount input */}
             <div className="mb-3">
-                <label className="text-[10px] text-slate-500 font-bold uppercase block mb-1">Importe</label>
+                <label htmlFor="mcc-amount" className="text-[10px] text-slate-500 font-bold uppercase block mb-1">Importe</label>
                 <input
+                    id="mcc-amount"
                     type="text"
                     value={new Intl.NumberFormat('es-AR').format(amountNum)}
                     onChange={e => setAmount(e.target.value.replace(/\D/g, ''))}
