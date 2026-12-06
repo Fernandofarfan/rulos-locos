@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Save, Shield, Percent, Globe, Moon, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTheme } from '../hooks/useTheme';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface SettingsModalProps {
     isOpen: boolean;
@@ -11,13 +12,8 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     const [bankFee, setBankFee] = React.useState(0.6);
     const { theme, toggleTheme } = useTheme();
-
-    React.useEffect(() => {
-        if (!isOpen) return;
-        const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        window.addEventListener('keydown', handleEscape);
-        return () => window.removeEventListener('keydown', handleEscape);
-    }, [isOpen, onClose]);
+    const dialogRef = React.useRef<HTMLDivElement>(null);
+    useFocusTrap(isOpen, dialogRef, onClose);
 
     if (!isOpen) return null;
 
@@ -29,12 +25,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     };
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" aria-label="Configuración">
+        <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in" role="dialog" aria-modal="true" aria-label="Configuración">
             <div className="glass-panel w-full max-w-md p-0 overflow-hidden animate-in zoom-in-95 duration-200">
                 {/* Header */}
                 <div className="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
                     <h3 className="text-lg font-bold text-white">Configuración</h3>
-                    <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+                    <button onClick={onClose} aria-label="Cerrar" className="text-slate-400 hover:text-white transition-colors">
                         <X size={20} />
                     </button>
                 </div>
@@ -47,7 +43,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                         </h4>
 
                         <div className="space-y-2">
-                            <label className="text-sm text-slate-300">Tema de la aplicación</label>
+                            <p className="text-sm text-slate-300">Tema de la aplicación</p>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
                                     onClick={() => theme === 'light' && toggleTheme()}
@@ -79,12 +75,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                         </h4>
 
                         <div className="space-y-2">
-                            <label className="text-sm text-slate-300 flex justify-between">
+                            <label htmlFor="settings-bank-fee" className="text-sm text-slate-300 flex justify-between">
                                 Comisión Bancaria
                                 <span className="text-xs text-slate-500">Impuesto al cheque, etc.</span>
                             </label>
                             <div className="relative">
                                 <input
+                                    id="settings-bank-fee"
                                     type="number"
                                     value={bankFee}
                                     onChange={(e) => setBankFee(parseFloat(e.target.value))}
@@ -95,9 +92,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-sm text-slate-300 flex justify-between">
+                            <p className="text-sm text-slate-300 flex justify-between">
                                 Idioma
-                            </label>
+                            </p>
                             <div className="flex items-center gap-2 p-2 bg-white/5 rounded-lg border border-white/5 text-slate-400 text-sm">
                                 <Globe size={16} />
                                 Español (Argentina)

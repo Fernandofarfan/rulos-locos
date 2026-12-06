@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Keyboard } from 'lucide-react';
 import { SHORTCUT_LIST } from '../hooks/useKeyboardShortcuts';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface KeyboardShortcutsModalProps {
     open: boolean;
@@ -8,17 +9,14 @@ interface KeyboardShortcutsModalProps {
 }
 
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ open, onClose }) => {
-    React.useEffect(() => {
-        if (!open) return;
-        const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        window.addEventListener('keydown', handleEscape);
-        return () => window.removeEventListener('keydown', handleEscape);
-    }, [open, onClose]);
+    const dialogRef = React.useRef<HTMLDivElement>(null);
+    useFocusTrap(open, dialogRef, onClose);
 
     if (!open) return null;
 
     return (
         <div
+            ref={dialogRef}
             className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-md animate-fade-in"
             onClick={onClose}
             role="dialog"

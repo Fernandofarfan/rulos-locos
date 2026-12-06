@@ -151,6 +151,7 @@ function App() {
     onSearch: () => setSearchOpen(prev => !prev),
     onEscape: () => { setShortcutsOpen(false); setSearchOpen(false); setGlossaryOpen(false); setFocusActive(false); },
     onPDF: () => document.getElementById('pdf-trigger')?.click(),
+    onShortcuts: () => setShortcutsOpen(prev => !prev),
   });
 
   // Watchlist assets derived from live data

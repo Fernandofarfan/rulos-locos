@@ -206,6 +206,10 @@ export const apiService = {
         try { const { data } = await withRetry(() => client.post<T>(path, body)); return data; }
         catch (error) { logger.error(`API Error (POST ${path}):`, error); return null; }
     },
+    delete: async (path: string): Promise<boolean> => {
+        try { await withRetry(() => client.delete(path)); return true; }
+        catch (error) { logger.error(`API Error (DELETE ${path}):`, error); return false; }
+    },
 };
 
 export default client;

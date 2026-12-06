@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff, Loader } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { GoogleLogin } from '@react-oauth/google';
 import type { CredentialResponse } from '@react-oauth/google';
 
@@ -21,6 +22,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
     const [require2fa, setRequire2fa] = useState(false);
     const [twoFactorCode, setTwoFactorCode] = useState('');
     const [googleCredential, setGoogleCredential] = useState<string | null>(null);
+    const dialogRef = React.useRef<HTMLDivElement>(null);
+    useFocusTrap(isOpen, dialogRef, onClose);
 
     const handleGoogleSuccess = async (res: CredentialResponse) => {
         if (!res.credential) return;
@@ -30,13 +33,6 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         if (result.require2fa) { setGoogleCredential(res.credential); setRequire2fa(true); }
         if (result.ok) onClose();
     };
-
-    React.useEffect(() => {
-        if (!isOpen) return;
-        const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-        window.addEventListener('keydown', handleEscape);
-        return () => window.removeEventListener('keydown', handleEscape);
-    }, [isOpen, onClose]);
 
     if (!isOpen) return null;
 
@@ -69,6 +65,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
     return (
         <div
+            ref={dialogRef}
             className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
             onClick={onClose}
             role="dialog"
@@ -90,7 +87,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                             <p className="text-xs text-slate-400">Accedé a tu cuenta</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                    <button onClick={onClose} aria-label="Cerrar" className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -146,7 +143,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                                     onClick={() => setTab(t)}
                                     className={[
                                         'flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all',
-                                        tab === t ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                                        tab === t ? 'bg-blue-600 text-slate-50 shadow' : 'text-slate-400 hover:text-white'
                                     ].join(' ')}
                                 >
                                     {t === 'login' ? 'Iniciar sesión' : 'Registrarse'}
@@ -196,6 +193,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                                 <button
                                     type="button"
                                     onClick={() => setShowPass(s => !s)}
+                                    aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                                 >
                                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -27,17 +27,24 @@ const REFERENCE_PRICES: Omit<CommodityItem, 'change24h' | 'source'>[] = [
     { name: 'Girasol',symbol: 'GIRAS',  price: 410, unit: 'USD/t' },
 ];
 
+interface ArgentinaDatosCommodity {
+    nombre?: string; name?: string;
+    simbolo?: string; symbol?: string;
+    precio?: number | string; price?: number | string;
+    variacion?: number | string; change?: number | string;
+}
+
 /** Intenta obtener datos de ArgentinaDatos */
 async function fetchArgentinaDatos(): Promise<CommodityItem[] | null> {
     try {
-        const { data } = await axios.get(
+        const { data } = await axios.get<ArgentinaDatosCommodity[]>(
             'https://api.argentinadatos.com/v1/finanzas/commodities',
             { timeout: 8000 }
         );
         if (!Array.isArray(data)) return null;
 
-        return data.map((item: any) => ({
-            name:      item.nombre     || item.name,
+        return data.map((item: ArgentinaDatosCommodity) => ({
+            name:      item.nombre     || item.name || '',
             symbol:    (item.simbolo   || item.symbol || '').toUpperCase(),
             price:     Number(item.precio  || item.price  || 0),
             change24h: Number(item.variacion || item.change || 0),

@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { X, Bell, Volume2, SlidersHorizontal, TrendingUp } from 'lucide-react';
 
 import { useSettings } from '../hooks/useSettings';
 import { ApiKeysManager } from './ApiKeysManager';
 import { TwoFactorManager } from './TwoFactorManager';
 import { useAuth } from '../hooks/useAuth';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface SettingsOverlayProps {
     isOpen: boolean;
@@ -26,27 +27,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({ isOpen, onClos
 
     const { user } = useAuth();
     const panelRef = useRef<HTMLDivElement>(null);
-    const closeRef = useRef(onClose);
-    useEffect(() => { closeRef.current = onClose; }, [onClose]);
-    useEffect(() => {
-        if (!isOpen) return;
-        const previous = document.activeElement as HTMLElement | null;
-        const panel = panelRef.current;
-        const focusable = () => [...(panel?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]') ?? [])];
-        focusable()[0]?.focus();
-        const keydown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
-            if (event.key === 'Tab') {
-                const items = focusable();
-                if (!items.length) return;
-                const first = items[0], last = items[items.length - 1];
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-            }
-        };
-        document.addEventListener('keydown', keydown);
-        return () => { document.removeEventListener('keydown', keydown); previous?.focus(); };
-    }, [isOpen]);
+    useFocusTrap(isOpen, panelRef, onClose);
 
     if (!isOpen) return null;
 
