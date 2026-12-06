@@ -47,7 +47,22 @@ interface AxeCounts { seriousCritical: string[]; moderate: number; minor: number
 
 async function axeDialog(page: Page, selector?: string): Promise<AxeCounts> {
     let builder = new AxeBuilder({ page });
-    if (selector) builder = builder.include(selector);
+    if (selector) {
+        builder = builder.include(selector);
+        // Espera a que terminen las animaciones de entrada (fadeInUp anima opacity):
+        // si axe mide a media animación, los colores calculados salen mezclados con
+        // el fondo de la página y reportan contrastes falsos.
+        await page.locator(selector).first().evaluate(el =>
+            Promise.race([
+                Promise.all(
+                    el.getAnimations({ subtree: true })
+                        .filter(a => a.effect !== null && a.effect.getComputedTiming().iterations !== Infinity)
+                        .map(a => a.finished.catch(() => undefined)),
+                ),
+                new Promise(resolve => setTimeout(resolve, 3000)),
+            ]),
+        );
+    }
     const results = await builder.analyze();
     const seriousCritical: string[] = [];
     let moderate = 0;

@@ -400,8 +400,32 @@ body.light-theme .telegram-link { color: #075985; }
 
 body.light-theme .bg-white\/5    { background: rgba(0,0,0,0.035); }
 body.light-theme .bg-white\/10   { background: rgba(0,0,0,0.06); }
+body.light-theme .bg-white\/15   { background: rgba(0,0,0,0.08); }
+body.light-theme .bg-white\/20   { background: rgba(0,0,0,0.1); }
+body.light-theme .bg-white\/\[0\.02\] { background: rgba(0,0,0,0.02); }
+body.light-theme .bg-white\/\[0\.03\] { background: rgba(0,0,0,0.03); }
+body.light-theme .bg-white\/\[0\.06\] { background: rgba(0,0,0,0.06); }
 body.light-theme .border-white\/5  { border-color: rgba(0,0,0,0.06); }
 body.light-theme .border-white\/10 { border-color: rgba(0,0,0,0.1); }
+body.light-theme .border-white\/15 { border-color: rgba(0,0,0,0.12); }
+body.light-theme .border-white\/20 { border-color: rgba(0,0,0,0.15); }
+
+/* Estados hover/focus en tema claro (los overrides de arriba no alcanzan a las variantes) */
+body.light-theme .hover\:bg-white\/5:hover  { background: rgba(0,0,0,0.035); }
+body.light-theme .hover\:bg-white\/10:hover { background: rgba(0,0,0,0.06); }
+body.light-theme .hover\:bg-white\/15:hover { background: rgba(0,0,0,0.08); }
+body.light-theme .hover\:bg-white\/\[0\.06\]:hover { background: rgba(0,0,0,0.06); }
+body.light-theme .hover\:bg-slate-700:hover,
+body.light-theme .hover\:bg-slate-800:hover { background-color: #e4e4e7; }
+body.light-theme .hover\:text-white:hover      { color: #09090b; }
+body.light-theme .hover\:text-slate-300:hover  { color: #3f3f46; }
+body.light-theme .focus\:text-white:focus      { color: #09090b; }
+body.light-theme .group:hover .group-hover\:bg-white\/10 { background: rgba(0,0,0,0.06); }
+
+/* Placeholders de inputs sobre fondo claro */
+body.light-theme .placeholder-slate-400::placeholder,
+body.light-theme .placeholder-slate-500::placeholder,
+body.light-theme .placeholder-slate-600::placeholder { color: #52525b; }
 
 body.light-theme ::-webkit-scrollbar-thumb { background: #d4d4d8; }
 body.light-theme ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
