@@ -6,6 +6,9 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { Toaster } from './components/ui/Toaster';
+import { initWebVitals } from './utils/vitals';
+
+initWebVitals();
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GoogleOAuthProvider } from '@react-oauth/google';

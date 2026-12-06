@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GitCompare, RefreshCw, TrendingUp } from 'lucide-react';
-import { createChart } from 'lightweight-charts';
+import { createChart, ColorType } from 'lightweight-charts';
+import type { IChartApi, Time } from 'lightweight-charts';
 import { useRef } from 'react';
 import { apiService } from '../services/api';
+import { filterSeries } from '../utils/dateWindow';
 
 const ASSETS = [
     { key: 'blue',     label: 'Dólar Blue',    color: '#3b82f6' },
@@ -14,7 +16,7 @@ const ASSETS = [
 ];
 
 type Range = '3M' | '6M' | '1Y';
-const RANGE_SLICE: Record<Range, number> = { '3M': 90, '6M': 180, '1Y': 365 };
+const RANGE_MONTHS: Record<Range, number> = { '3M': 3, '6M': 6, '1Y': 12 };
 
 const normalize = (values: number[]): number[] => {
     const base = values[0];
@@ -29,7 +31,7 @@ export const AssetComparer: React.FC = () => {
     const [dataB, setDataB] = useState<{ labels: string[]; values: number[] } | null>(null);
     const [loading, setLoading] = useState(false);
     const chartRef = useRef<HTMLDivElement>(null);
-    const chartInstanceRef = useRef<any>(null);
+    const chartInstanceRef = useRef<IChartApi | null>(null);
 
     const fetchData = useCallback(async () => {
         setLoading(true);
@@ -50,11 +52,8 @@ export const AssetComparer: React.FC = () => {
 
         if (chartInstanceRef.current) { chartInstanceRef.current.remove(); chartInstanceRef.current = null; }
 
-        const N = RANGE_SLICE[range];
-        const sliceA = dataA.values.slice(-N);
-        const labelsA = dataA.labels.slice(-N);
-        const sliceB = dataB.values.slice(-N);
-        const labelsB = dataB.labels.slice(-N);
+        const { values: sliceA, labels: labelsA } = filterSeries(dataA, RANGE_MONTHS[range]);
+        const { values: sliceB, labels: labelsB } = filterSeries(dataB, RANGE_MONTHS[range]);
 
         const normA = normalize(sliceA);
         const normB = normalize(sliceB);
@@ -62,7 +61,7 @@ export const AssetComparer: React.FC = () => {
         const chart = createChart(chartRef.current, {
             width: chartRef.current.clientWidth,
             height: 220,
-            layout: { background: { color: 'transparent' } as any, textColor: '#94a3b8', fontSize: 11 },
+            layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#94a3b8', fontSize: 11 },
             grid: { vertLines: { color: 'rgba(255,255,255,0.04)' }, horzLines: { color: 'rgba(255,255,255,0.04)' } },
             crosshair: { vertLine: { labelBackgroundColor: '#1e2535' }, horzLine: { labelBackgroundColor: '#1e2535' } },
             rightPriceScale: { borderColor: 'rgba(255,255,255,0.05)' },
@@ -75,14 +74,14 @@ export const AssetComparer: React.FC = () => {
         const metaB = ASSETS.find(a => a.key === assetB)!;
 
         const sA = chart.addLineSeries({ color: metaA.color, lineWidth: 2, title: metaA.label });
-        sA.setData(labelsA.map((t, i) => ({ time: t as any, value: normA[i] })));
+        sA.setData(labelsA.map((t, i) => ({ time: t as Time, value: normA[i] })));
 
         const sB = chart.addLineSeries({ color: metaB.color, lineWidth: 2, lineStyle: 1, title: metaB.label });
-        sB.setData(labelsB.map((t, i) => ({ time: t as any, value: normB[i] })));
+        sB.setData(labelsB.map((t, i) => ({ time: t as Time, value: normB[i] })));
 
         // Baseline at 100
         const baselineSeries = chart.addLineSeries({ color: 'rgba(255,255,255,0.15)', lineWidth: 1, lineStyle: 2 });
-        baselineSeries.setData(labelsA.map(t => ({ time: t as any, value: 100 })));
+        baselineSeries.setData(labelsA.map(t => ({ time: t as Time, value: 100 })));
 
         chart.timeScale().fitContent();
 
@@ -95,9 +94,8 @@ export const AssetComparer: React.FC = () => {
     }, [dataA, dataB, assetA, assetB, range]);
 
     // Stats
-    const N = RANGE_SLICE[range];
-    const sliceA = dataA?.values.slice(-N) ?? [];
-    const sliceB = dataB?.values.slice(-N) ?? [];
+    const sliceA = dataA ? filterSeries(dataA, RANGE_MONTHS[range]).values : [];
+    const sliceB = dataB ? filterSeries(dataB, RANGE_MONTHS[range]).values : [];
     const perfA = sliceA.length > 1 ? ((sliceA[sliceA.length - 1] / sliceA[0]) - 1) * 100 : 0;
     const perfB = sliceB.length > 1 ? ((sliceB[sliceB.length - 1] / sliceB[0]) - 1) * 100 : 0;
     const winner = perfA > perfB ? assetA : assetB;
@@ -119,14 +117,14 @@ export const AssetComparer: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                     {/* Asset A */}
-                    <select value={assetA} onChange={e => setAssetA(e.target.value)}
+                    <select aria-label="Primer activo" value={assetA} onChange={e => setAssetA(e.target.value)}
                         className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white font-bold focus:outline-none focus:border-violet-500/50 transition-all">
                         {ASSETS.filter(a => a.key !== assetB).map(a => (
                             <option key={a.key} value={a.key}>{a.label}</option>
                         ))}
                     </select>
                     <span className="text-slate-500 text-xs font-bold">vs</span>
-                    <select value={assetB} onChange={e => setAssetB(e.target.value)}
+                    <select aria-label="Segundo activo" value={assetB} onChange={e => setAssetB(e.target.value)}
                         className="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-sm text-white font-bold focus:outline-none focus:border-violet-500/50 transition-all">
                         {ASSETS.filter(a => a.key !== assetA).map(a => (
                             <option key={a.key} value={a.key}>{a.label}</option>
@@ -140,7 +138,7 @@ export const AssetComparer: React.FC = () => {
                             </button>
                         ))}
                     </div>
-                    <button onClick={fetchData} className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors">
+                    <button onClick={fetchData} aria-label="Actualizar comparación" className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors">
                         <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     </button>
                 </div>
@@ -150,14 +148,14 @@ export const AssetComparer: React.FC = () => {
             <div className="flex items-center gap-4 text-xs font-bold">
                 <span className="flex items-center gap-1.5">
                     <span className="w-4 h-0.5 rounded inline-block" style={{ background: metaA.color }} />
-                    <span style={{ color: metaA.color }}>{metaA.label}</span>
+                    <span className="correlation-asset" style={{ color: metaA.color }}>{metaA.label}</span>
                     <span className={`ml-1 ${perfA >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {perfA >= 0 ? '+' : ''}{perfA.toFixed(1)}%
                     </span>
                 </span>
                 <span className="flex items-center gap-1.5">
                     <span className="w-4 h-0.5 rounded inline-block border-dashed" style={{ background: metaB.color }} />
-                    <span style={{ color: metaB.color }}>{metaB.label}</span>
+                    <span className="correlation-asset" style={{ color: metaB.color }}>{metaB.label}</span>
                     <span className={`ml-1 ${perfB >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {perfB >= 0 ? '+' : ''}{perfB.toFixed(1)}%
                     </span>
@@ -186,7 +184,7 @@ export const AssetComparer: React.FC = () => {
                         <span className="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Mejor performance en {range}</span>
                         <div className="font-bold text-sm text-white">
                             {(winner === assetA ? metaA : metaB).label}
-                            <span className="ml-2 text-xs font-mono" style={{ color: (winner === assetA ? metaA : metaB).color }}>
+                            <span className="correlation-asset ml-2 text-xs font-mono" style={{ color: (winner === assetA ? metaA : metaB).color }}>
                                 +{Math.max(perfA, perfB).toFixed(1)}% vs {Math.min(perfA, perfB).toFixed(1)}%
                             </span>
                         </div>

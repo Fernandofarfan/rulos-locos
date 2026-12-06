@@ -89,7 +89,7 @@ export const FCIMoneyMarket: React.FC = () => {
                 ].map(({ key, label }) => (
                     <button
                         key={key}
-                        onClick={() => setSortBy(key as any)}
+                        onClick={() => setSortBy(key as 'patrimonio' | 'vcp')}
                         className={`text-[10px] px-2.5 py-1 rounded-lg font-bold transition-all ${
                             sortBy === key
                                 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'

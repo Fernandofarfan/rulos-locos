@@ -2,14 +2,14 @@
  * Utilidad de exportación a CSV
  * Genera y descarga automáticamente un archivo CSV desde un array de objetos.
  */
-export const exportToCSV = (data: Record<string, any>[], filename: string): void => {
+export const exportToCSV = (data: Record<string, string | number | boolean | null | undefined>[], filename: string): void => {
     if (!data || data.length === 0) {
         console.warn('exportToCSV: no data to export');
         return;
     }
 
     const headers = Object.keys(data[0]);
-    const escape = (val: any): string => {
+    const escape = (val: string | number | boolean | null | undefined): string => {
         if (val === null || val === undefined) return '';
         const str = String(val);
         if (str.includes(',') || str.includes('"') || str.includes('\n')) {

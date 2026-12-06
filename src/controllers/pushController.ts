@@ -62,7 +62,7 @@ export async function unsubscribe(req: AuthRequest, res: Response): Promise<void
             // Solo borrar si la suscripción pertenece al usuario autenticado (evita IDOR)
             await prisma.pushSubscription.deleteMany({ where: { endpoint, userId } });
             res.json({ ok: true });
-        } catch (e) { /* ignore if not exist */ res.json({ ok: true }); }
+        } catch { /* ignore if not exist */ res.json({ ok: true }); }
     } else {
         res.json({ ok: true });
     }
@@ -86,9 +86,9 @@ export async function broadcastPush(payload: {
     body: string;
     url?: string;
     badge?: string;
-}): Promise<void> {
+}, userId?: string): Promise<void> {
     if (!prisma) return;
-    const subs = await prisma.pushSubscription.findMany();
+    const subs = await prisma.pushSubscription.findMany(userId ? { where: { userId } } : undefined);
     if (subs.length === 0) return;
 
     if (!process.env['VAPID_PUBLIC_KEY']) {

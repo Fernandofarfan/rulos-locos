@@ -5,7 +5,7 @@ import { TrendingUp, Calendar, AlertCircle } from 'lucide-react';
 export const FuturosRofex: React.FC = () => {
     // El backend ya tiene un endpoint /api/economics/rofex mapeado en useDashboardData, vamos a usarlo
     const { economics, loading } = useDashboardData();
-    const rofex = (economics as any)?.rofex;
+    const rofex = economics?.rofex;
 
     if (loading) {
         return <div className="animate-pulse bg-white/5 h-64 rounded-2xl w-full" />;
@@ -50,21 +50,21 @@ export const FuturosRofex: React.FC = () => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 text-slate-300">
-                        {contractsToDisplay.map((contract: any, i: number) => {
+                        {contractsToDisplay.map((contract, i: number) => {
                             // En Rofex el ticker suele ser "DLR/MM24" o similar. Extraemos el mes/año.
                             // Para mostrar "TNA" deberíamos calcularla, pero si el endpoint no la provee, la omitimos o mostramos N/A
                             // Asumimos contract forma: { ticker: string, price: number, volume?: number, date?: string }
-                            const tna = (contract as any).impliciTna || (contract as any).tna || null;
-                            const volume = (contract as any).volume || 0;
+                            const tna = contract.impliciTna ?? contract.tna ?? null;
+                            const volume = contract.volume ?? 0;
 
                             return (
                                 <tr key={i} className="hover:bg-white/5 transition-colors">
                                     <td className="px-4 py-3 font-bold flex items-center gap-2">
                                         <Calendar size={12} className="text-slate-500" />
-                                        {(contract as any).ticker || (contract as any).name || `Mes ${i + 1}`}
+                                        {contract.ticker ?? contract.name ?? `Mes ${i + 1}`}
                                     </td>
                                     <td className="px-4 py-3 text-right font-mono font-bold text-orange-400">
-                                        ${Number(contract.price || (contract as any).close || 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                                        ${Number(contract.price ?? contract.close ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                                     </td>
                                     <td className="px-4 py-3 text-right">
                                         {tna ? (

@@ -4,6 +4,14 @@ import { apiService as api } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { toast } from 'sonner';
 
+interface ExchangeKeyItem {
+    id: string;
+    exchange: string;
+    apiKey?: string;
+    createdAt?: string;
+    updatedAt?: string;
+}
+
 export const ApiKeysManager: React.FC = () => {
     const { user, refreshUser } = useAuth();
     const [loading, setLoading] = useState(false);
@@ -12,7 +20,7 @@ export const ApiKeysManager: React.FC = () => {
     const [apiSecret, setApiSecret] = useState('');
     const [passthrough, setPassthrough] = useState('');
 
-    const activeKeys = user?.apiKeys || [];
+    const activeKeys: ExchangeKeyItem[] = user?.apiKeys ?? [];
 
     const handleAddKey = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -24,8 +32,8 @@ export const ApiKeysManager: React.FC = () => {
             setApiSecret('');
             setPassthrough('');
             await refreshUser(); // Update context
-        } catch (error: any) {
-            toast.error('Error', { description: error.response?.data?.error || 'Falló la conexión.' });
+        } catch {
+            toast.error('Error', { description: 'Falló la conexión.' });
         } finally {
             setLoading(false);
         }
@@ -33,7 +41,7 @@ export const ApiKeysManager: React.FC = () => {
 
     const handleRemoveKey = async (id: string) => {
         try {
-            await (api as any).delete(`/exchange-keys/${id}`);
+            await api.delete(`/exchange-keys/${id}`);
             toast.info('Llave Eliminada', { description: 'La sincronización ha sido desactivada.' });
             await refreshUser();
         } catch (error) {
@@ -63,7 +71,7 @@ export const ApiKeysManager: React.FC = () => {
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {activeKeys.map((k: any) => (
+                            {activeKeys.map((k: ExchangeKeyItem) => (
                                 <div key={k.id} className="p-4 bg-slate-800/50 rounded-xl flex items-center justify-between border border-white/5">
                                     <div>
                                         <p className="font-bold text-slate-200">{k.exchange}</p>
@@ -94,8 +102,9 @@ export const ApiKeysManager: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-1">Exchange</label>
+                            <label htmlFor="apikey-exchange" className="block text-xs font-bold text-slate-400 mb-1">Exchange</label>
                             <select
+                                id="apikey-exchange"
                                 value={exchange}
                                 onChange={(e) => setExchange(e.target.value)}
                                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500"
@@ -106,16 +115,18 @@ export const ApiKeysManager: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-1">API Key</label>
+                            <label htmlFor="apikey-key" className="block text-xs font-bold text-slate-400 mb-1">API Key</label>
                             <input
+                                id="apikey-key"
                                 required type="text" value={apiKey} onChange={e => setApiKey(e.target.value)}
                                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500 text-sm font-mono"
                                 placeholder="Paste your API Key"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-400 mb-1">API Secret</label>
+                            <label htmlFor="apikey-secret" className="block text-xs font-bold text-slate-400 mb-1">API Secret</label>
                             <input
+                                id="apikey-secret"
                                 required type="password" value={apiSecret} onChange={e => setApiSecret(e.target.value)}
                                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500 text-sm font-mono"
                                 placeholder="•••••••••••••••••••••••••"
@@ -123,8 +134,9 @@ export const ApiKeysManager: React.FC = () => {
                         </div>
                         {exchange === 'OKX' || exchange === 'KUCOIN' ? (
                             <div>
-                                <label className="block text-xs font-bold text-slate-400 mb-1">Passphrase</label>
+                                <label htmlFor="apikey-passthrough" className="block text-xs font-bold text-slate-400 mb-1">Passphrase</label>
                                 <input
+                                    id="apikey-passthrough"
                                     type="password" value={passthrough} onChange={e => setPassthrough(e.target.value)}
                                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-500 text-sm font-mono"
                                 />

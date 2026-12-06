@@ -39,7 +39,7 @@ export const MarketSentiment: React.FC = () => {
         }
 
         // 3. Tasa de Interés (Badlar)
-        const tna = (economics?.macro as any)?.badlar || 35;
+        const tna = (economics?.macro as { badlar?: number } | undefined)?.badlar || 35;
         if (tna > 70) {
             score -= 10; // Tasas altísimas secan plaza = Bearish
             factors.push({ name: 'Tasa Alta', value: `${tna}%`, positive: false });

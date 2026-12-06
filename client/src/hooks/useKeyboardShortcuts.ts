@@ -30,9 +30,11 @@ interface UseKeyboardShortcutsOptions {
   onSearch?: () => void;
   /** Ejecutado cuando se presiona Ctrl+P */
   onPDF?: () => void;
+  /** Ejecutado cuando se presiona ? (Shift+/) */
+  onShortcuts?: () => void;
 }
 
-export function useKeyboardShortcuts({ onEscape, onSearch, onPDF }: UseKeyboardShortcutsOptions = {}) {
+export function useKeyboardShortcuts({ onEscape, onSearch, onPDF, onShortcuts }: UseKeyboardShortcutsOptions = {}) {
   useEffect(() => {
     let gPressed = false;
     let gTimeout: ReturnType<typeof setTimeout>;
@@ -48,10 +50,17 @@ export function useKeyboardShortcuts({ onEscape, onSearch, onPDF }: UseKeyboardS
         return;
       }
 
-      // Ctrl+K → modal de atajos
+      // Ctrl+K → búsqueda global
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         onSearch?.();
+        return;
+      }
+
+      // ? (Shift+/) → modal de atajos de teclado
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        onShortcuts?.();
         return;
       }
 
@@ -96,13 +105,14 @@ export function useKeyboardShortcuts({ onEscape, onSearch, onPDF }: UseKeyboardS
       window.removeEventListener('keydown', handleKeyDown);
       clearTimeout(gTimeout);
     };
-  }, [onEscape, onSearch, onPDF]);
+  }, [onEscape, onSearch, onPDF, onShortcuts]);
 }
 
 // Lista de atajos para mostrar en el modal
 export const SHORTCUT_LIST: Array<{ keys: string[]; description: string }> = [
   { keys: ['Alt', '1-6'], description: 'Navegar entre secciones' },
-  { keys: ['Ctrl', 'K'], description: 'Ver atajos de teclado' },
+  { keys: ['Ctrl', 'K'], description: 'Búsqueda global' },
+  { keys: ['Shift', '?'], description: 'Ver atajos de teclado' },
   { keys: ['Ctrl', 'P'], description: 'Exportar PDF' },
   { keys: ['G', 'D'], description: 'Ir a Dashboard' },
   { keys: ['G', 'M'], description: 'Ir a Mercado' },

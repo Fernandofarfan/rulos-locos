@@ -61,6 +61,7 @@ export const MultiCurrencyComparator: React.FC<{ blueRate?: number }> = ({ blueR
     const midRate = toRate / fromRate;
 
     const fmt = (n: number, _c: string) => {
+        if (!Number.isFinite(n)) return '—';
         if (n > 1000) return n.toLocaleString('es-AR', { maximumFractionDigits: 0 });
         if (n > 1) return n.toLocaleString('es-AR', { maximumFractionDigits: 2 });
         return n.toFixed(4);
@@ -115,8 +116,9 @@ export const MultiCurrencyComparator: React.FC<{ blueRate?: number }> = ({ blueR
 
             {/* Amount input */}
             <div className="mb-3">
-                <label className="text-[10px] text-slate-500 font-bold uppercase block mb-1">Importe</label>
+                <label htmlFor="mcc-amount" className="text-[10px] text-slate-500 font-bold uppercase block mb-1">Importe</label>
                 <input
+                    id="mcc-amount"
                     type="text"
                     value={new Intl.NumberFormat('es-AR').format(amountNum)}
                     onChange={e => setAmount(e.target.value.replace(/\D/g, ''))}

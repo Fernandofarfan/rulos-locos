@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { createChart } from 'lightweight-charts';
+import { createChart, ColorType } from 'lightweight-charts';
+import type { IChartApi, Time } from 'lightweight-charts';
 import { TrendingUp, Info, RefreshCw } from 'lucide-react';
 import { apiService } from '../services/api';
+import { DataFreshness } from './ui/DataFreshness';
 
 interface BondPoint {
     name: string;
@@ -18,6 +20,9 @@ interface YieldData {
     points: BondPoint[];
     cclUsed: number;
     timestamp: string;
+    source?: string;
+    estimated?: boolean;
+    isEstimated?: boolean;
 }
 
 export const YieldCurve: React.FC = () => {
@@ -26,7 +31,7 @@ export const YieldCurve: React.FC = () => {
     const [selected, setSelected] = useState<BondPoint | null>(null);
     const [showSpread, setShowSpread] = useState(false);
     const chartRef = useRef<HTMLDivElement>(null);
-    const chartInstanceRef = useRef<any>(null);
+    const chartInstanceRef = useRef<IChartApi | null>(null);
 
     const fetchData = async () => {
         try {
@@ -54,7 +59,7 @@ export const YieldCurve: React.FC = () => {
             width: chartRef.current.clientWidth,
             height: 260,
             layout: {
-                background: { color: 'transparent' } as any,
+                background: { type: ColorType.Solid, color: 'transparent' },
                 textColor: '#94a3b8',
                 fontFamily: "'Inter', sans-serif",
                 fontSize: 11,
@@ -97,7 +102,7 @@ export const YieldCurve: React.FC = () => {
                 crosshairMarkerBackgroundColor: '#3b82f6',
                 priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
             });
-            argSeries.setData(argPoints.map(p => ({ time: toTime(p.duration) as any, value: p.ytm })));
+            argSeries.setData(argPoints.map(p => ({ time: toTime(p.duration) as Time, value: p.ytm })));
         }
 
         if (nyPoints.length > 0) {
@@ -111,7 +116,7 @@ export const YieldCurve: React.FC = () => {
                 crosshairMarkerBackgroundColor: '#10b981',
                 priceFormat: { type: 'price', precision: 2, minMove: 0.01 },
             });
-            nySeries.setData(nyPoints.map(p => ({ time: toTime(p.duration) as any, value: p.ytm })));
+            nySeries.setData(nyPoints.map(p => ({ time: toTime(p.duration) as Time, value: p.ytm })));
         }
 
         chart.timeScale().fitContent();
@@ -136,10 +141,10 @@ export const YieldCurve: React.FC = () => {
     const nyPoints = data?.points.filter(p => p.law === 'NY') ?? [];
 
     // Spread: GD - AL at each tenor
-    const spreadPoints = argPoints.map(al => {
+    const spreadPoints = argPoints.flatMap(al => {
         const gd = nyPoints.find(g => g.name.replace('GD', '') === al.name.replace('AL', ''));
-        return gd ? { name: `${al.name}/${gd.name}`, spread: parseFloat((gd.ytm - al.ytm).toFixed(2)), duration: al.duration } : null;
-    }).filter(Boolean) as any[];
+        return gd ? [{ name: `${al.name}/${gd.name}`, spread: parseFloat((gd.ytm - al.ytm).toFixed(2)), duration: al.duration }] : [];
+    });
 
     if (loading) {
         return (
@@ -152,6 +157,7 @@ export const YieldCurve: React.FC = () => {
 
     return (
         <div className="glass-panel p-6 space-y-4">
+            {data && <DataFreshness source={data.source ?? 'BCRA'} updatedAt={data.timestamp} isEstimated={data.isEstimated || data.estimated} />}
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -177,7 +183,7 @@ export const YieldCurve: React.FC = () => {
                     >
                         Spread GD/AL
                     </button>
-                    <button onClick={fetchData} className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors">
+                    <button onClick={fetchData} aria-label="Actualizar curva" className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors">
                         <RefreshCw size={13} />
                     </button>
                 </div>
@@ -194,7 +200,7 @@ export const YieldCurve: React.FC = () => {
                         <p className="text-slate-600 text-sm text-center py-8">Sin datos suficientes</p>
                     ) : (
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                            {spreadPoints.map((sp: any) => (
+                            {spreadPoints.map(sp => (
                                 <div key={sp.name} className="bg-white/5 rounded-xl p-3 border border-white/5">
                                     <div className="text-[10px] text-slate-500 font-bold uppercase mb-1">{sp.name}</div>
                                     <div className={`text-lg font-black font-mono ${sp.spread > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>

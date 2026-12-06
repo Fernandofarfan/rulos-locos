@@ -15,7 +15,7 @@ export class AIService {
         }
     }
 
-    async generateMarketInsight(marketData: any): Promise<string> {
+    async generateMarketInsight(marketData: unknown): Promise<string> {
         if (!this.genAI) {
             return this.fallbackMessage;
         }
